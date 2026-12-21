@@ -1,3 +1,5 @@
+use harper_brill::UPOS;
+
 use crate::{
     CharStringExt, Lint, Token, TokenKind,
     expr::{Expr, FirstMatchOf, SequenceExpr},
@@ -161,6 +163,43 @@ impl<D: Dictionary> PronounVerbAgreement<D> {
             .map(|w| w.to_vec())
             .collect()
     }
+
+    /// Whether `noun_tok`, directly after "we"/"you", reads as a plural noun in apposition
+    /// ("We cooks take pride") rather than a verb ("We cooks dinner").
+    ///
+    /// The tagger must not have read it as a verb, and the next word must be a finite verb or
+    /// auxiliary (optionally after an adverb, as in "We fools never learn"), or a comma
+    /// opening a parenthetical ("We kids, of course, knew nothing").
+    fn is_appositive_plural_noun(noun_tok: &Token, after: Option<&[Token]>) -> bool {
+        if !noun_tok.kind.is_plural_noun() || noun_tok.kind.is_upos(UPOS::VERB) {
+            return false;
+        }
+
+        let Some(after) = after else {
+            return false;
+        };
+
+        if after.first().is_some_and(|t| t.kind.is_comma()) {
+            return true;
+        }
+
+        let [ws_tok, next_tok, rest @ ..] = after else {
+            return false;
+        };
+
+        let is_verb = |t: &Token| t.kind.is_upos(UPOS::VERB) || t.kind.is_upos(UPOS::AUX);
+
+        if !ws_tok.kind.is_whitespace() {
+            return false;
+        }
+
+        if is_verb(next_tok) {
+            return true;
+        }
+
+        next_tok.kind.is_upos(UPOS::ADV)
+            && matches!(rest, [ws, verb, ..] if ws.kind.is_whitespace() && is_verb(verb))
+    }
 }
 
 impl<D: Dictionary> ExprLinter for PronounVerbAgreement<D> {
@@ -209,6 +248,16 @@ impl<D: Dictionary> ExprLinter for PronounVerbAgreement<D> {
             if is_exempt {
                 return None;
             }
+        }
+
+        // "We kids didn't", "We parents worry": the "verb" is really a plural noun in apposition
+        // to the pronoun when it is followed by the clause's real finite verb.
+        if pron_tok
+            .get_ch(src)
+            .eq_any_ignore_ascii_case_str(&["we", "you"])
+            && Self::is_appositive_plural_noun(verb_tok, ctx.map(|(_, after)| after))
+        {
+            return None;
         }
 
         let verb_span = verb_tok.span;
@@ -549,6 +598,170 @@ mod lints {
     #[test]
     fn dont_flag_4388() {
         assert_no_lints("We humans are naturally curious.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_kids_didnt() {
+        assert_no_lints(
+            "We kids didn't know the water was dangerous.",
+            test_linter(),
+        );
+    }
+
+    #[test]
+    fn dont_flag_5234_we_adults_should() {
+        assert_no_lints("We adults should know better.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_you_kids_are() {
+        assert_no_lints("You kids are too loud.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_cooks_know() {
+        assert_no_lints("We cooks know our craft.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_cooks_take() {
+        assert_no_lints("We cooks take pride in our work.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_guards_watched() {
+        assert_no_lints("We guards watched the entrance.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_fools_believed() {
+        assert_no_lints("We fools believed every word he said.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_volunteers_arrived() {
+        assert_no_lints("We volunteers arrived early.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_parents_worry() {
+        assert_no_lints("We parents worry too much.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_hosts_made() {
+        assert_no_lints("We hosts made everyone feel welcome.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_you_kids_get() {
+        assert_no_lints("You kids get off my lawn.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_kids_comma() {
+        assert_no_lints("We kids, of course, knew nothing.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_kids_love() {
+        assert_no_lints("We kids love it.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_fools_never_learn() {
+        assert_no_lints("We fools never learn.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_teenagers_thought() {
+        assert_no_lints("We teenagers thought we knew everything.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_writers_often() {
+        assert_no_lints("We writers often struggle with dialogue.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_drinkers_preferred() {
+        assert_no_lints("We drinkers preferred the local pub.", test_linter());
+    }
+
+    #[test]
+    fn still_flags_5234_we_makes_do() {
+        assert_suggestion_result(
+            "We makes do with what we have.",
+            test_linter(),
+            "We make do with what we have.",
+        );
+    }
+
+    #[test]
+    fn still_flags_5234_we_helps_do() {
+        assert_suggestion_result(
+            "We helps do the dishes.",
+            test_linter(),
+            "We help do the dishes.",
+        );
+    }
+
+    #[test]
+    fn still_flags_5234_we_loves_being() {
+        assert_suggestion_result("We loves being here.", test_linter(), "We love being here.");
+    }
+
+    #[test]
+    fn still_flags_5234_we_gets_dressed() {
+        assert_suggestion_result("We gets dressed.", test_linter(), "We get dressed.");
+    }
+
+    #[test]
+    fn still_flags_5234_we_needs_help() {
+        assert_suggestion_result("We needs help.", test_linter(), "We need help.");
+    }
+
+    #[test]
+    fn still_flags_5234_we_works_hard() {
+        assert_suggestion_result("We works hard.", test_linter(), "We work hard.");
+    }
+
+    #[test]
+    fn still_flags_5234_you_needs_to_go() {
+        assert_suggestion_result("You needs to go.", test_linter(), "You need to go.");
+    }
+
+    #[test]
+    fn still_flags_5234_we_hopes_to_win() {
+        assert_suggestion_result("We hopes to win.", test_linter(), "We hope to win.");
+    }
+
+    #[test]
+    fn still_flags_5234_you_looks_great() {
+        assert_suggestion_result("You looks great.", test_linter(), "You look great.");
+    }
+
+    #[test]
+    fn still_flags_5234_we_cooks_dinner() {
+        assert_suggestion_result(
+            "We cooks dinner every night.",
+            test_linter(),
+            "We cook dinner every night.",
+        );
+    }
+
+    #[test]
+    fn still_flags_5234_you_helps_make() {
+        assert_suggestion_result(
+            "You helps make it better.",
+            test_linter(),
+            "You help make it better.",
+        );
+    }
+
+    #[test]
+    fn still_flags_5234_we_lets_go() {
+        assert_suggestion_result("We lets go.", test_linter(), "We let go.");
     }
 
     #[test]
