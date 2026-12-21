@@ -205,4 +205,12 @@ mod tests {
             WrongNegative::new(FstDictionary::curated()),
         );
     }
+
+    #[test]
+    fn dont_flag_uni_5296() {
+        assert_no_lints(
+            "I'm off to uni tomorrow. Uni starts in September and she lives near the uni.",
+            WrongNegative::new(FstDictionary::curated()),
+        );
+    }
 }
