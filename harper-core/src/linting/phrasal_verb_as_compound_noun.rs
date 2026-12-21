@@ -510,6 +510,14 @@ mod tests {
         assert_no_lints("gallon", test_linter());
     }
 
+    #[test]
+    fn dont_flag_boon_issue_5140() {
+        assert_no_lints(
+            "I can set up a schedule that optimises boon usage.",
+            test_linter(),
+        );
+    }
+
     // Maybe this works by accident because "given" is also an adjective.
     // It should be because "funding" is a noun, but it's a gerund, which makes it also a verb.
     // Still, "given start up" doesn't make sense so maybe this test if fine.
