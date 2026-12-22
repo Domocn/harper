@@ -298,6 +298,15 @@ fn plural_toward() {
 // Copyright
 
 #[test]
+fn dont_flag_copywriting() {
+    assert_no_lints(
+        "One price for finance, one price for cybersecurity, one price for copywriting.",
+        test_linter(),
+    );
+    assert_no_lints("She works in copywriting.", test_linter());
+}
+
+#[test]
 fn copywritten() {
     assert_suggestion_result(
         "Including digital copies of copywritten artwork with the project isn't advised.",
