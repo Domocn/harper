@@ -1,4 +1,4 @@
-expr main <([(![PRON, INTJ, PART, ADV, CCONJ, SCONJ, ADP, DET] do to [ADJ, NOUN, VERB, PROPN] NOUN), (![PRON, INTJ, PART, ADV, CCONJ, SCONJ, ADP, DET] do to DET * NOUN), (![PRON, INTJ, PART, ADV, CCONJ, SCONJ, ADP, DET] ADV do to [ADJ, NOUN, VERB, PROPN] NOUN), (![PRON, INTJ, PART, ADV, CCONJ, SCONJ, ADP, DET] ADV do to DET * NOUN)]), (do to)>
+expr main <([(![PRON, INTJ, PART, ADV, CCONJ, SCONJ, ADP, DET, AUX] do to [ADJ, NOUN, VERB, PROPN] NOUN), (![PRON, INTJ, PART, ADV, CCONJ, SCONJ, ADP, DET, AUX] do to DET * NOUN), (![PRON, INTJ, PART, ADV, CCONJ, SCONJ, ADP, DET, AUX] ADV do to [ADJ, NOUN, VERB, PROPN] NOUN), (![PRON, INTJ, PART, ADV, CCONJ, SCONJ, ADP, DET, AUX] ADV do to DET * NOUN)]), (do to)>
 
 let message "Did you mean `due to`?"
 let description "Corrects the typo `do to` when it is intended to mean `due to` in causal phrases."
@@ -22,3 +22,6 @@ allows "Please do to the file what you did to the other one."
 allows "Don't do to others what you wouldn't want done to you."
 allows "We need to do to this spreadsheet what we did last week."
 allows "She asked what the update would do to her settings."
+allows "Is there anything we can do to make things easier?"
+allows "If there is anything I can do to beta test a Mac version, let me know."
+allows "We will do to the old house what we did to this one."
