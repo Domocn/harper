@@ -43,7 +43,9 @@ impl<T: Dictionary> Linter for SentenceCapitalization<T> {
                 }
 
                 if let Some(first_word) = sentence.first_non_whitespace() {
-                    if !first_word.kind.is_word() {
+                    // A word not in the dictionary is left to SpellCheck: a capital ("Htank")
+                    // would hide the spelling fix ("thank").
+                    if !matches!(first_word.kind, TokenKind::Word(Some(_))) {
                         continue;
                     }
 
@@ -255,6 +257,25 @@ mod tests {
             "mRNA is synthesized from the coding sequence of a gene during the transcriptional process.",
             SentenceCapitalization::new(FstDictionary::curated()),
             0,
+        )
+    }
+
+    #[test]
+    fn leaves_a_misspelt_first_word_to_spell_check() {
+        // "Htank" would hide the spelling fix ("thank") behind a capital letter.
+        assert_lint_count(
+            "htank you so much for the lovely present.",
+            SentenceCapitalization::new(FstDictionary::curated()),
+            0,
+        )
+    }
+
+    #[test]
+    fn still_catches_a_known_first_word() {
+        assert_lint_count(
+            "thank you so much for the lovely present.",
+            SentenceCapitalization::new(FstDictionary::curated()),
+            1,
         )
     }
 }
