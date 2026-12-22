@@ -1,0 +1,11 @@
+expr main (all down hill)
+
+let message "`Downhill` (getting worse) is one word."
+let description "Corrects `all down hill` to `all downhill`."
+let kind "BoundaryError"
+let becomes "all downhill"
+
+test "Once the project shipped, it was all down hill from there." "Once the project shipped, it was all downhill from there."
+
+allows "It was all downhill from there."
+allows "We walked down hill after hill."

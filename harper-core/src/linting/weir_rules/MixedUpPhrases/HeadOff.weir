@@ -1,0 +1,11 @@
+expr main <(heed off), heed>
+
+let message "To stop something before it happens is to `head` it `off`."
+let description "Corrects `heed off` to `head off`."
+let kind "Eggcorn"
+let becomes "head"
+
+test "They have to get stronger to heed off this threat." "They have to get stronger to head off this threat."
+
+allows "Please heed the warning signs."
+allows "They tried to head off the problem early."

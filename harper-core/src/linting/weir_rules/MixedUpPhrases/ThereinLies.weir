@@ -1,0 +1,12 @@
+expr main (there in lies)
+
+let message "This is one word: `therein` (in that)."
+let description "Corrects `there in lies` to `therein lies`."
+let kind "BoundaryError"
+let becomes "therein lies"
+
+test "There in lies the problem." "Therein lies the problem."
+test "And there in lies the rub." "And therein lies the rub."
+
+allows "Therein lies the problem."
+allows "Who knows what lies in there?"
