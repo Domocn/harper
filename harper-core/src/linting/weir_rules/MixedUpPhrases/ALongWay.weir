@@ -1,0 +1,14 @@
+expr main <([come, comes, came, coming, go, goes, went, going, gone] along way), along>
+
+let message "Did you mean `a long way` (far)?"
+let description "Corrects `come along way` and `go along way` to `come a long way` and `go a long way`."
+let kind "BoundaryError"
+let becomes "a long"
+
+test "He has come along way and learned a lot about the world." "He has come a long way and learned a lot about the world."
+test "A little kindness goes along way." "A little kindness goes a long way."
+test "We've come along way since then." "We've come a long way since then."
+
+allows "She came along with us."
+allows "It goes a long way towards fixing it."
+allows "Come along, we're late."

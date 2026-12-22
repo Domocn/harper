@@ -1,0 +1,12 @@
+expr main <(death [throws, throw]), [throws, throw]>
+
+let message "The phrase is `death throes`."
+let description "Corrects `death throws` to `death throes`."
+let kind "Eggcorn"
+let becomes "throes"
+
+test "The old sensor is in its death throws." "The old sensor is in its death throes."
+test "The company was in its death throw by then." "The company was in its death throes by then."
+
+allows "He survived the death throes of the old regime."
+allows "The death of the bowler throws the team into chaos."

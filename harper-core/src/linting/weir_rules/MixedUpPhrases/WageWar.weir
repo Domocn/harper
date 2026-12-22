@@ -1,0 +1,11 @@
+expr main <(rage war), rage>
+
+let message "You `wage` war."
+let description "Corrects `rage war` to `wage war`."
+let kind "Eggcorn"
+let becomes "wage"
+
+test "They threatened to rage war on their neighbours." "They threatened to wage war on their neighbours."
+
+allows "They threatened to wage war on their neighbours."
+allows "A raging war left the city in ruins."

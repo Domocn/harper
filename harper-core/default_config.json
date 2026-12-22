@@ -5026,6 +5026,13 @@
 						},
 						{
 							"Bool": {
+								"name": "MixedUpPhrases",
+								"state": true,
+								"label": "Mixed Up Phrases"
+							}
+						},
+						{
+							"Bool": {
 								"name": "DenyOffer",
 								"state": true,
 								"label": "Deny Offer"

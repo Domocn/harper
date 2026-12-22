@@ -1,0 +1,11 @@
+expr main (a split of a second)
+
+let message "The phrase is `a split second`."
+let description "Corrects `a split of a second` to `a split second`."
+let kind "Usage"
+let becomes "a split second"
+
+test "It all happened in a split of a second." "It all happened in a split second."
+
+allows "It all happened in a split second."
+allows "It was over in a fraction of a second."
