@@ -1,7 +1,12 @@
+use harper_brill::UPOS;
+
 use crate::{
-    Lint, Token, TokenKind,
+    CharStringExt, Lint, Token, TokenKind,
     expr::{Expr, SequenceExpr},
-    linting::{ExprLinter, LintKind, Suggestion, expr_linter::Chunk},
+    linting::{
+        ExprLinter, LintKind, Suggestion,
+        expr_linter::{Chunk, followed_by_word},
+    },
 };
 
 pub struct InDemandInDepth {
@@ -40,7 +45,22 @@ impl Default for InDemandInDepth {
 impl ExprLinter for InDemandInDepth {
     type Unit = Chunk;
 
-    fn match_to_lint(&self, toks: &[Token], _src: &[char]) -> Option<Lint> {
+    fn match_to_lint_with_context(
+        &self,
+        toks: &[Token],
+        src: &[char],
+        ctx: Option<(&[Token], &[Token])>,
+    ) -> Option<Lint> {
+        // "in demand" is only an adjective before a noun ("in-demand skills"), never in
+        // "the skills most in demand right now".
+        if toks.last()?.get_ch(src).eq_str("demand")
+            && !followed_by_word(ctx, |t| {
+                t.kind.is_upos(UPOS::NOUN) || t.kind.is_upos(UPOS::ADJ)
+            })
+        {
+            return None;
+        }
+
         Some(Lint {
             span: toks.get(3)?.span,
             lint_kind: LintKind::Punctuation,
@@ -62,7 +82,7 @@ impl ExprLinter for InDemandInDepth {
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::assert_suggestion_result;
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     use super::InDemandInDepth;
 
@@ -126,6 +146,18 @@ mod tests {
             "There was already a quite in depth analysis for Tasmota here",
             InDemandInDepth::default(),
             "There was already a quite in-depth analysis for Tasmota here",
+        );
+    }
+
+    #[test]
+    fn dont_flag_predicative_in_demand() {
+        assert_no_lints(
+            "These are the skills most in demand right now.",
+            InDemandInDepth::default(),
+        );
+        assert_no_lints(
+            "Good plumbers are always more in demand.",
+            InDemandInDepth::default(),
         );
     }
 }
