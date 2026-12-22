@@ -227,6 +227,11 @@ impl<D: Dictionary> ExprLinter for PronounVerbAgreement<D> {
 
         let verb_tok = toks.last()?;
 
+        // "you guys" is a plural "you", not "you" + the verb "to guy".
+        if pron_tok.get_ch(src).eq_str("you") && verb_tok.get_ch(src).eq_str("guys") {
+            return None;
+        }
+
         if let Some((before, _)) = ctx
             && let [.., prev_word_tok, ws_tok] = before
             && ws_tok.kind.is_whitespace()
@@ -772,5 +777,14 @@ mod lints {
     #[test]
     fn dont_flag_she_learnt() {
         assert_no_lints("She learnt to swim.", test_linter());
+    }
+
+    #[test]
+    fn allows_you_guys() {
+        assert_no_lints(
+            "Keep going please because I love you guys and want to keep watching.",
+            test_linter(),
+        );
+        assert_no_lints("Thank you guys and see you soon.", test_linter());
     }
 }
