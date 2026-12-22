@@ -5,17 +5,30 @@ use crate::{
 };
 
 static KEYWORDS: &[&str] = &[
+    "award",
+    "awarded",
+    "awards",
     "case",
     "cases",
     "claim",
     "claims",
+    "compensatory",
+    "court",
+    "defendant",
+    "jury",
     "judgment",
     "judgments",
     "liabilities",
     "liability",
     "liable",
+    "plaintiff",
+    "punitive",
     "settlement",
     "settlements",
+    "sue",
+    "sued",
+    "sues",
+    "suing",
     "warranty",
 ];
 
@@ -56,13 +69,16 @@ impl ExprLinter for Damages {
             return None;
         }
 
-        // If the word after "damages" is a noun or object pronoun, it's the object and "damages" is a verb.
+        // If the word after "damages" is a noun, object pronoun or determiner, it starts the object
+        // and "damages" is a verb.
         let next_word_tok = match (postoks.first(), postoks.get(1)) {
             (Some(sp), Some(w)) if sp.kind.is_whitespace() && w.kind.is_word() => Some(w),
             _ => None,
         };
 
-        if next_word_tok.is_some_and(|nwt| nwt.kind.is_object_pronoun() || nwt.kind.is_noun()) {
+        if next_word_tok.is_some_and(|nwt| {
+            nwt.kind.is_object_pronoun() || nwt.kind.is_noun() || nwt.kind.is_determiner()
+        }) {
             return None;
         }
 
@@ -307,5 +323,30 @@ mod tests {
     #[test]
     fn ignore_it_damages_the_environment() {
         assert_no_lints("it damages the environment", Damages::default());
+    }
+
+    #[test]
+    fn ignore_legal_damages() {
+        assert_no_lints(
+            "The judge awarded damages to the plaintiff.",
+            Damages::default(),
+        );
+        assert_no_lints("She sued for damages.", Damages::default());
+        assert_no_lints("The jury ordered punitive damages.", Damages::default());
+    }
+
+    #[test]
+    fn ignore_damages_your_lungs() {
+        assert_no_lints("Smoking damages your lungs.", Damages::default());
+        assert_no_lints("Salt damages the paint.", Damages::default());
+    }
+
+    #[test]
+    fn still_flags_storm_damages() {
+        assert_suggestion_result(
+            "The storm caused damages to the house.",
+            Damages::default(),
+            "The storm caused damage to the house.",
+        );
     }
 }
