@@ -98,12 +98,18 @@ impl CharStringExt for [char] {
 
     /// Convert a given character sequence to the standard character set
     /// the dictionary is in.
+    /// Soft hyphens (U+00AD) are removed.
     fn normalized(&'_ self) -> Cow<'_, [char]> {
-        if self.as_ref().iter().any(|c| c.normalized() != *c) {
+        if self
+            .as_ref()
+            .iter()
+            .any(|c| c.normalized() != *c || *c == '\u{ad}')
+        {
             Cow::Owned(
                 self.as_ref()
                     .iter()
                     .copied()
+                    .filter(|c| *c != '\u{ad}')
                     .map(|c| c.normalized())
                     .collect(),
             )

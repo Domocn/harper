@@ -1126,6 +1126,19 @@ mod tests {
             SpellCheck::new(FstDictionary::curated(), Dialect::British),
         );
     }
+
+    #[test]
+    fn allows_soft_hyphens_issue_4792() {
+        assert_no_lints(
+            "Pasted text can con\u{ad}tain soft hy\u{ad}phens in\u{ad}side words.",
+            test_linter(),
+        );
+    }
+
+    #[test]
+    fn flags_misspelling_with_soft_hyphen() {
+        assert_lint_count("This is a wo\u{ad}rdd.", test_linter(), 1);
+    }
 }
 
 #[cfg(test)]
