@@ -469,5 +469,6 @@ mod tests {
     #[test]
     fn lone_soft_hyphen_does_not_panic() {
         assert_no_lints("We had a \u{ad} lovely time.", AnA::new(Dialect::British));
+        assert_no_lints("a \u{ad}0", AnA::new(Dialect::British));
     }
 }
