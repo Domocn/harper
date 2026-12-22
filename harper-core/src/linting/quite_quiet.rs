@@ -69,10 +69,23 @@ impl ExprLinter for QuiteQuiet {
         &self.expr
     }
 
-    fn match_to_lint(&self, toks: &[Token], src: &[char]) -> Option<Lint> {
+    fn match_to_lint_with_context(
+        &self,
+        toks: &[Token],
+        src: &[char],
+        ctx: Option<(&[Token], &[Token])>,
+    ) -> Option<Lint> {
         let text = toks.span()?.get_content_string(src).to_lowercase();
 
         if text.ends_with("quite") {
+            // "still quite close", "always quite a character"
+            if let Some((_, [ws, next, ..])) = ctx
+                && ws.kind.is_whitespace()
+                && (next.kind.is_adjective() || next.kind.is_determiner())
+            {
+                return None;
+            }
+
             let quite_span = toks.last()?.span;
 
             return Some(Lint {
@@ -351,5 +364,24 @@ mod tests {
     #[test]
     fn dont_flag_quite_large_3560() {
         assert_no_lints("The project is quite large.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_still_quite_close() {
+        assert_no_lints(
+            "The US, Canada, and Mexico are still quite close allies.",
+            test_linter(),
+        );
+    }
+
+    #[test]
+    fn dont_flag_adverb_quite_before_adjective_or_article() {
+        assert_no_lints("It's also quite cold outside.", test_linter());
+        assert_no_lints("She was always quite a character.", test_linter());
+    }
+
+    #[test]
+    fn still_flags_very_quite() {
+        assert_suggestion_result("He was very quite.", test_linter(), "He was very quiet.");
     }
 }
