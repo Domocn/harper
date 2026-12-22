@@ -465,4 +465,9 @@ mod tests {
             "Why lib/ or light-base/ alone forces an npm bump",
         );
     }
+
+    #[test]
+    fn lone_soft_hyphen_does_not_panic() {
+        assert_no_lints("We had a \u{ad} lovely time.", AnA::new(Dialect::British));
+    }
 }

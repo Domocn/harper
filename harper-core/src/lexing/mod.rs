@@ -98,7 +98,8 @@ fn lex_word(source: &[char]) -> Option<FoundToken> {
         end -= 1;
     }
 
-    if end == 0 {
+    // Soft hyphens on their own are not a word.
+    if source[..end].iter().all(|c| *c == '\u{ad}') {
         None
     } else {
         Some(FoundToken {
@@ -968,5 +969,14 @@ mod tests {
 
         let tok = lex_number(&source).unwrap();
         assert_eq!(tok.next_index, 3);
+    }
+
+    #[test]
+    fn lone_soft_hyphens_are_not_a_word() {
+        let source = char_string!("\u{ad}\u{ad} ");
+        assert!(lex_word(&source).is_none());
+
+        let source = char_string!("\u{ad}ok");
+        assert_eq!(lex_word(&source).unwrap().next_index, 3);
     }
 }
