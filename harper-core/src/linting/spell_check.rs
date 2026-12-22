@@ -1128,6 +1128,14 @@ mod tests {
     }
 
     #[test]
+    fn allows_hearted_and_minded_compounds() {
+        assert_no_lints(
+            "She is kind-hearted and nodded absent-mindedly, then half-heartedly agreed.",
+            SpellCheck::new(FstDictionary::curated(), Dialect::British),
+        );
+    }
+
+    #[test]
     fn allows_soft_hyphens_issue_4792() {
         assert_no_lints(
             "Pasted text can con\u{ad}tain soft hy\u{ad}phens in\u{ad}side words.",
