@@ -227,6 +227,11 @@ impl<D: Dictionary> ExprLinter for PronounVerbAgreement<D> {
 
         let verb_tok = toks.last()?;
 
+        // The same for the verb: "He absent-mindedly stirred" has no verb "absent".
+        if verb_tok.span.end < src.len() && src[verb_tok.span.end] == '-' {
+            return None;
+        }
+
         // "you guys" is a plural "you", not "you" + the verb "to guy".
         if pron_tok.get_ch(src).eq_str("you") && verb_tok.get_ch(src).eq_str("guys") {
             return None;
@@ -786,5 +791,10 @@ mod lints {
             test_linter(),
         );
         assert_no_lints("Thank you guys and see you soon.", test_linter());
+    }
+
+    #[test]
+    fn allows_first_half_of_hyphenated_word() {
+        assert_no_lints("He absent-mindedly stirred his tea.", test_linter());
     }
 }
