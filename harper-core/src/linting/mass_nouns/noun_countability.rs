@@ -3,7 +3,7 @@ use crate::{
     expr::{Expr, SequenceExpr},
     linting::{
         ExprLinter, Lint, LintKind, Suggestion,
-        expr_linter::{Chunk, followed_by_hyphen, followed_by_word},
+        expr_linter::{Chunk, followed_by_hyphen, followed_by_token, followed_by_word},
     },
     patterns::{IndefiniteArticle, WordSet},
 };
@@ -64,7 +64,12 @@ impl ExprLinter for NounCountability {
             || followed_by_word(ctx, |t| {
                 t.kind.is_noun() || t.kind.is_oov() || t.get_ch(src).eq_str("and")
             })
-            || (is_ing_word(&toks[2], src) && followed_by_nominal_head(ctx, src))
+            || (is_ing_word(&toks[2], src)
+                && (followed_by_nominal_head(ctx, src)
+                    // "a welcoming, friendly tone"
+                    || followed_by_token(ctx, |t| t.kind.is_comma())
+                    // "each drinking a million gallons"
+                    || followed_by_word(ctx, |t| is_article_or_number(t, src))))
         {
             return None;
         }
@@ -192,6 +197,13 @@ impl ExprLinter for NounCountability {
 
 fn is_ing_word(tok: &Token, src: &[char]) -> bool {
     tok.get_ch(src).ends_with_ignore_ascii_case_str("ing")
+}
+
+fn is_article_or_number(tok: &Token, src: &[char]) -> bool {
+    tok.kind.is_number()
+        || tok
+            .get_ch(src)
+            .eq_any_ignore_ascii_case_str(&["a", "an", "the"])
 }
 
 fn followed_by_nominal_head(ctx: Option<(&[Token], &[Token])>, src: &[char]) -> bool {
@@ -612,6 +624,31 @@ mod tests {
     fn dont_flag_a_prayer() {
         assert_no_lints(
             "A prayer recorded on a slip of paper was found in the tomb.",
+            NounCountability::default(),
+        );
+    }
+
+    #[test]
+    fn dont_flag_each_ing_participle_issue_4949() {
+        assert_no_lints(
+            "Bangaloreans find it more economical to maintain a hundred pools, each drinking a million gallons a day.",
+            NounCountability::default(),
+        );
+    }
+
+    #[test]
+    fn still_flags_a_clothing_that() {
+        assert_lint_count(
+            "He wore a clothing that was too big.",
+            NounCountability::default(),
+            1,
+        );
+    }
+
+    #[test]
+    fn dont_flag_ing_adjective_in_comma_list() {
+        assert_no_lints(
+            "Anyone contributing pledges to provide a welcoming, constructive, and respectful environment.",
             NounCountability::default(),
         );
     }
