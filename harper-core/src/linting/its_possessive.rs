@@ -6,10 +6,18 @@ use crate::expr::Expr;
 use crate::expr::ExprMap;
 use crate::expr::OwnedExprExt;
 use crate::expr::SequenceExpr;
-use crate::patterns::UPOSSet;
+use crate::patterns::{UPOSSet, WordSet};
 
 use super::{ExprLinter, Lint, LintKind, Suggestion};
 use crate::linting::expr_linter::Chunk;
+
+// Verbs that are usually followed by a clause, as in "I think it's time to go".
+const CLAUSE_VERBS: &[&str] = &[
+    "bet", "bets", "believe", "believed", "believes", "decide", "decided", "decides", "guess",
+    "guessed", "guesses", "hope", "hoped", "hopes", "knew", "know", "knows", "realise", "realised",
+    "realises", "realize", "realized", "realizes", "reckon", "reckoned", "reckons", "said", "say",
+    "says", "think", "thinks", "thought",
+];
 
 pub struct ItsPossessive {
     expr: ExprMap<usize>,
@@ -23,7 +31,10 @@ impl Default for ItsPossessive {
             .t_ws()
             .then(UPOSSet::new(&[UPOS::ADJ]));
 
-        let mid_sentence = SequenceExpr::with(UPOSSet::new(&[UPOS::VERB, UPOS::ADP]))
+        let verb_or_adp =
+            UPOSSet::new(&[UPOS::VERB, UPOS::ADP]).but_not(WordSet::new(CLAUSE_VERBS));
+
+        let mid_sentence = SequenceExpr::with(verb_or_adp)
             .t_ws()
             .t_aco("it's")
             .then_optional(adj_term_mid_sentence)
@@ -387,6 +398,36 @@ mod tests {
             "Understand it's code, it's values, and it's purpose.",
             test_linter(),
             "Understand its code, its values, and its purpose.",
+        );
+    }
+
+    #[test]
+    fn allows_think_its_time() {
+        assert_no_lints("I think it's time to go.", test_linter());
+    }
+
+    #[test]
+    fn allows_decides_its_time() {
+        assert_no_lints(
+            "Something lying around decides it's time to have some fun.",
+            test_linter(),
+        );
+    }
+
+    #[test]
+    fn allows_reporting_verbs_before_its() {
+        assert_no_lints("She said it's time for tea.", test_linter());
+        assert_no_lints("I hope it's sunny tomorrow.", test_linter());
+        assert_no_lints("I bet it's Tom at the door.", test_linter());
+        assert_no_lints("She realised it's Monday.", test_linter());
+    }
+
+    #[test]
+    fn still_flags_wagged_its_tail() {
+        assert_suggestion_result(
+            "The dog wagged it's tail.",
+            test_linter(),
+            "The dog wagged its tail.",
         );
     }
 }
