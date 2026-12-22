@@ -50,6 +50,18 @@ impl ExprLinter for MissingPreposition {
             return None;
         }
 
+        // "The weather is nice today" needs no preposition.
+        if matched_tokens.iter().any(|t| {
+            t.get_ch(source).eq_any_ignore_ascii_case_str(&[
+                "today",
+                "tomorrow",
+                "tonight",
+                "yesterday",
+            ])
+        }) {
+            return None;
+        }
+
         // A form of "have" before an adjective and a noun is usually the main
         // verb of possession ("it has new formats"), which needs no preposition.
         let aux =
@@ -173,5 +185,20 @@ mod tests {
             MissingPreposition::default(),
         );
         assert_no_lints("Our cats have green eyes.", MissingPreposition::default());
+    }
+
+    #[test]
+    fn allows_time_words_after_adjective() {
+        assert_no_lints("The weather is nice today.", MissingPreposition::default());
+        assert_no_lints("The internet is slow today.", MissingPreposition::default());
+        assert_no_lints(
+            "The train was late yesterday.",
+            MissingPreposition::default(),
+        );
+        assert_no_lints(
+            "The roads will be busy tomorrow.",
+            MissingPreposition::default(),
+        );
+        assert_no_lints("The pub is quiet tonight.", MissingPreposition::default());
     }
 }
