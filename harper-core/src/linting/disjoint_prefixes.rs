@@ -11,7 +11,9 @@ pub struct DisjointPrefixes<D> {
 }
 
 // Known false positives not to join to these prefixes:
-const OUT_EXCEPTIONS: &[&str] = &["boxes", "facing", "guesses", "live", "numbers", "playing"];
+const OUT_EXCEPTIONS: &[&str] = &[
+    "boxes", "facing", "guesses", "last", "live", "numbers", "playing", "right",
+];
 const OVER_EXCEPTIONS: &[&str] = &["all", "joy", "long", "night", "reading", "steps", "time"];
 const UNDER_EXCEPTIONS: &[&str] = &["development", "mine"];
 const UP_EXCEPTIONS: &[&str] = &["loading", "right", "state", "time", "trend"];
@@ -265,6 +267,35 @@ mod tests {
             "PRE-REQUISITE",
             DisjointPrefixes::new(FstDictionary::curated()),
             "PREREQUISITE",
+        );
+    }
+
+    #[test]
+    fn dont_join_out_right_away() {
+        assert_no_lints(
+            "It was just enough for him to not bleed out right away.",
+            DisjointPrefixes::new(FstDictionary::curated()),
+        );
+        assert_no_lints(
+            "Get out right now.",
+            DisjointPrefixes::new(FstDictionary::curated()),
+        );
+    }
+
+    #[test]
+    fn dont_join_out_last_night() {
+        assert_no_lints(
+            "He went out last night.",
+            DisjointPrefixes::new(FstDictionary::curated()),
+        );
+    }
+
+    #[test]
+    fn join_hyphenated_out_right() {
+        assert_suggestion_result(
+            "It was an out-right lie.",
+            DisjointPrefixes::new(FstDictionary::curated()),
+            "It was an outright lie.",
         );
     }
 }
