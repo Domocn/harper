@@ -51,12 +51,18 @@ impl Default for WereWhere {
         //
         // "they were going" does NOT match: "they" (PRON) precedes "were", not VERB.
         // "I think they were going" does NOT match: "they" sits between "think" and "were".
-        let verb_were_clause =
-            SequenceExpr::with(|tok: &Token, _: &[char]| tok.kind.is_upos(UPOS::VERB))
-                .t_ws()
-                .t_aco("were")
-                .t_ws()
-                .then(UPOSSet::new(&[UPOS::PRON, UPOS::DET, UPOS::PROPN]));
+        // "What do you think were the effects?" is a question about the subject, not a place.
+        let verb_were_clause = SequenceExpr::with(|tok: &Token, src: &[char]| {
+            tok.kind.is_upos(UPOS::VERB)
+                && !tok.get_ch(src).eq_any_ignore_ascii_case_str(&[
+                    "believe", "believed", "guess", "imagine", "reckon", "say", "said", "suppose",
+                    "think", "thought",
+                ])
+        })
+        .t_ws()
+        .t_aco("were")
+        .t_ws()
+        .then(UPOSSet::new(&[UPOS::PRON, UPOS::DET, UPOS::PROPN]));
 
         Self {
             expr: SequenceExpr::any_of(vec![
@@ -486,5 +492,14 @@ mod tests {
             test_linter(),
             "If it were to return after the P-statement, the value of the semaphore does not get decreased",
         );
+    }
+
+    #[test]
+    fn no_flag_think_were_the_effects() {
+        assert_no_lints(
+            "What do you think were the effects the olives had on the pasta's flavour?",
+            test_linter(),
+        );
+        assert_no_lints("Who do you think were the winners?", test_linter());
     }
 }
