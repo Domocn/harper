@@ -98,8 +98,9 @@ fn lex_word(source: &[char]) -> Option<FoundToken> {
         end -= 1;
     }
 
-    // Soft hyphens on their own are not a word.
-    if source[..end].iter().all(|c| *c == '\u{ad}') {
+    // A word never starts with a soft hyphen: on their own, or before a digit ("a \u{ad}0"), they would make
+    // a word with no letters, which AnA cannot read.
+    if end == 0 || source[0] == '\u{ad}' {
         None
     } else {
         Some(FoundToken {
@@ -976,7 +977,10 @@ mod tests {
         let source = char_string!("\u{ad}\u{ad} ");
         assert!(lex_word(&source).is_none());
 
-        let source = char_string!("\u{ad}ok");
+        let source = char_string!("\u{ad}0");
+        assert!(lex_word(&source).is_none());
+
+        let source = char_string!("o\u{ad}k ");
         assert_eq!(lex_word(&source).unwrap().next_index, 3);
     }
 }
