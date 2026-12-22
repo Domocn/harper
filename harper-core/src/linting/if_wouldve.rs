@@ -37,6 +37,42 @@ impl ExprLinter for IfWouldve {
         &self.expr
     }
 
+    fn match_to_lint_with_context(
+        &self,
+        toks: &[Token],
+        src: &[char],
+        ctx: Option<(&[Token], &[Token])>,
+    ) -> Option<Lint> {
+        // "I don't know if they would have", "not sure if": here `if` means "whether".
+        if let Some((before, _)) = ctx
+            && let [.., word, ws] = before
+            && ws.kind.is_whitespace()
+            && word.get_ch(src).eq_any_ignore_ascii_case_str(&[
+                "ask",
+                "asked",
+                "asking",
+                "asks",
+                "check",
+                "checked",
+                "checking",
+                "know",
+                "knew",
+                "known",
+                "see",
+                "sure",
+                "tell",
+                "unsure",
+                "wonder",
+                "wondered",
+                "wondering",
+            ])
+        {
+            return None;
+        }
+
+        self.match_to_lint(toks, src)
+    }
+
     /// Identifies and corrects incorrect conditional phrases like "would've", "would have", "would of", etc.
     /// to use the correct "had" construction in conditional statements.
     fn match_to_lint(&self, toks: &[Token], src: &[char]) -> Option<Lint> {
@@ -166,11 +202,7 @@ mod tests {
         );
     }
 
-    // The linter cannot yet detect when this pattern is a counterfactual.
-    // If you can improve this linter to do so, here are some example sentences.
-
     #[test]
-    #[ignore = "Can't detect correct use not in counterfactual"]
     fn dont_flag_non_counterfactual_done() {
         assert_no_lints(
             "I don't know if they would have done that for a designer",
@@ -179,7 +211,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Can't detect correct use not in counterfactual"]
     fn dont_flag_non_counterfactual_gotten() {
         assert_no_lints(
             "I don't know if a normal programmer would have gotten that treatment.",
@@ -188,11 +219,23 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Can't detect correct use not in counterfactual"]
     fn dont_flag_non_counterfactual_been() {
         assert_no_lints(
             "I don't know if they would have been interested anyway",
             IfWouldve::default(),
         );
+    }
+
+    #[test]
+    fn dont_flag_not_sure_if_issue_5260() {
+        assert_no_lints(
+            "I'm not sure if using all vegetable oil would have made a difference though.",
+            IfWouldve::default(),
+        );
+    }
+
+    #[test]
+    fn dont_flag_asked_if() {
+        assert_no_lints("He asked if we would have come.", IfWouldve::default());
     }
 }
